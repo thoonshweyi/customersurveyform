@@ -28,6 +28,7 @@ export default function AddCustomerSurvey() {
 
 	const [form, setForm] = useState({ title: "", description: "", sections: [] });
 	const [questionAnswers, setQuestionAnswers] = useState({});
+	const [otherTexts, setOtherTexts] = useState({});
 	const [step, setStep] = useState(-1);
 	const [errors, setErrors] = useState({});
  	const loading = useSelector(state=>state.surveyresponses.loading);
@@ -106,6 +107,10 @@ export default function AddCustomerSurvey() {
 		});
 	};
 
+	const handleOtherTextChange = (qId,value) => {
+		setOtherTexts((prev) => ({ ...prev, [qId]: value }));
+	}
+
   	const totalSteps = form.sections.length;
 
 	const validateCurrentStep = () => {
@@ -114,6 +119,7 @@ export default function AddCustomerSurvey() {
 			const a = questionAnswers[q.id];
 			const f = files?.[q.id];
 			const fieldErrors = {};
+			const o = otherTexts[q.id];
 
 			if (q.type === "checkbox") {
 				if (!a || a.length === 0) {
@@ -136,6 +142,27 @@ export default function AddCustomerSurvey() {
 				}
 			}
 
+			// Start Other Text Validation
+			const otherSelected =
+			(q.type === "radio" || q.type === "checkbox") &&
+			q.options?.some((opt) => {
+				const isOther =
+				opt.is_other === true ||
+				opt.is_other === 1 ||
+				opt.is_other === "1";
+
+				return isOther && (
+				q.type === "checkbox"
+					? a?.includes(opt.id)
+					: a === opt.id
+				);
+			});
+
+			if (!o && otherSelected) {
+				fieldErrors.required = "Please specify Other.";
+			}
+			// End Other Text Validation
+
 			if (Object.keys(fieldErrors).length > 0) {
 				newErrors[q.id] = fieldErrors;
 			}
@@ -154,6 +181,8 @@ export default function AddCustomerSurvey() {
 				const a = questionAnswers[q.id];
 				const f = files?.[q.id];
 				const fieldErrors = {};
+				const o = otherTexts[q.id];
+				// console.log(o);
 				// console.log(f);
 				
 
@@ -179,6 +208,27 @@ export default function AddCustomerSurvey() {
 						}
 					}
 				}
+
+				// Start Other Text Validation
+				const otherSelected =
+				(q.type === "radio" || q.type === "checkbox") &&
+				q.options?.some((opt) => {
+					const isOther =
+					opt.is_other === true ||
+					opt.is_other === 1 ||
+					opt.is_other === "1";
+
+					return isOther && (
+					q.type === "checkbox"
+						? a?.includes(opt.id)
+						: a === opt.id
+					);
+				});
+
+				if (!o && otherSelected) {
+					fieldErrors.required = "Please specify Other.";
+				}
+				// End Other Text Validation
 
 				if (Object.keys(fieldErrors).length > 0) {
 					newErrors[q.id] = fieldErrors;
@@ -238,7 +288,7 @@ export default function AddCustomerSurvey() {
 		const value = questionAnswers[key];
 		if (Array.isArray(value)) {
 			value.forEach((v, i) => {
-				formData.append(`questionanswers[${key}][${i}]`, v);
+				formData.append(`questionanswers[${key}][${v}]`, v);
 			});
 		} else {
 			formData.append(`questionanswers[${key}]`, value);
@@ -253,6 +303,16 @@ export default function AddCustomerSurvey() {
 		} else {
 			formData.append(`questionfiles[${key}]`, fileValue);
 		}
+	});
+	Object.keys(otherTexts).forEach((key) => {
+		const value = otherTexts[key];
+		// if (Array.isArray(value)) {
+		// 	value.forEach((v, i) => {
+		// 		formData.append(`other_texts[${key}][${i}]`, v);
+		// 	});
+		// } else {
+			formData.append(`other_texts[${key}]`, value);
+		// }
 	});
 
 	try{
@@ -341,8 +401,12 @@ export default function AddCustomerSurvey() {
 
 							<QuestionsPage
 							questions={currentQuestions}
-							answers={questionAnswers}
-							onAnswerChange={handleAnswerChange}
+							response={{
+								answers: questionAnswers,
+								otherTexts,
+								onAnswerChange: handleAnswerChange,
+								onOtherTextChange: handleOtherTextChange
+							}}
 							errors={errors}
 							setFiles={setFiles}
 							/>

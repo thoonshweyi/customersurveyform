@@ -1,5 +1,13 @@
 import React,{useState,useEffect} from "react";
-export default function QuestionsPage({ questions, answers, onAnswerChange, errors = {}, setFiles}) {
+export default function QuestionsPage({ questions, response, errors = {}, setFiles}) {
+    const {
+      answers,
+      otherTexts,
+      onAnswerChange,
+      onOtherTextChange,
+    } = response;
+
+  console.log(questions);
 
 	const isChecked = (q,opt)=>
               q.type === "checkbox"
@@ -105,21 +113,36 @@ export default function QuestionsPage({ questions, answers, onAnswerChange, erro
                 : answers[q.id] === opt.id;
 
             return (
-              <div key={opt.id} className="form-check">
-                <input
-                  className="form-check-input"
-                  type={q.type}
-                  id={q.id + "-" + opt.id}
-                  name={q.id}
-                  value={opt.id}
-                  checked={isChecked}
-                  onChange={() =>
-                    onAnswerChange(q.id, opt.id, q.type === "checkbox")
-                  }
-                />
-                <label htmlFor={q.id + "-" + opt.id} className="form-check-label">
-                  {opt.name}
-                </label>
+              <div key={opt.id}>
+                <div key={opt.id} className="form-check">
+                  <input
+                    className="form-check-input"
+                    type={q.type}
+                    id={q.id + "-" + opt.id}
+                    name={q.id}
+                    value={opt.id}
+                    checked={isChecked}
+                    onChange={() =>
+                      onAnswerChange(q.id, opt.id, q.type === "checkbox")
+                    }
+                  />
+                  <label htmlFor={q.id + "-" + opt.id} className="form-check-label">
+                    {opt.name}
+                  </label>
+                </div>
+
+
+                {opt.is_other && isChecked && (
+                  <input
+                    type="text"
+                    className="form-control underline-only"
+                    placeholder="Your answer"
+                    value={otherTexts[q.id] || ""}
+                    onChange={(e) =>
+                      onOtherTextChange(q.id, e.target.value)
+                    }
+                  />
+                )}
               </div>
             );
           })}
